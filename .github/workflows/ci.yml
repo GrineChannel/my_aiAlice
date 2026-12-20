@@ -18,6 +18,12 @@ jobs:
           gradle-version: '8.9'
       - run: gradle --no-daemon testDebugUnitTest assembleRelease
       - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alice-core-unit-tests
+          path: build/test-results/testDebugUnitTest/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
         with:
           name: alice-core-aar
           path: build/outputs/aar/*.aar
