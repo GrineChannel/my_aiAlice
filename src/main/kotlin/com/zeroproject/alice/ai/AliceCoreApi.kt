@@ -44,6 +44,10 @@ class AliceCoreApi(
         onComplete: (AliceInferenceResult) -> Unit
     ) = inference.generate(request, onComplete)
 
+    /** Creates a single-use bounded run from explicitly selected tool calls. */
+    fun createToolRun(actions: List<AliceAgentAction>): AliceToolRun =
+        AliceToolRun(executor, actions)
+
     fun registerHandler(handler: AliceToolHandler) = executor.register(handler)
 
     fun executeTool(
