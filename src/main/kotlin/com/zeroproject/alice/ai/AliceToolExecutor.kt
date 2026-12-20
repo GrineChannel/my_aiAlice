@@ -33,6 +33,13 @@ class AliceToolExecutor(
         handlers[id] = handler
     }
 
+    /** Availability check before prompting the user; execute still checks every grant. */
+    @Synchronized
+    internal fun invocablePermission(id: String): AliceToolPermission? {
+        if (!policy.isAllowed(id) || id !in handlers) return null
+        return registry.find(id)?.permission
+    }
+
     @Synchronized
     fun execute(id: String, input: String, approved: Boolean = false): AliceToolResult {
         val descriptor = registry.find(id)

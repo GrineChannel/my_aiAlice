@@ -32,10 +32,21 @@ Only a trusted host may register handlers, establish grants and pass approval. N
 
 ## Release status
 
-The independent AAR builds in CI. The host API is pre-1.0; Android integration, platform separation, model adapters, durable memory, agent execution and end-to-end testing remain release gates. No paid service is required.
+The independent AAR builds in CI. The host API is pre-1.0; Platform separation, model-backed planning, durable memory, Android agent integration and end-to-end testing remain release gates. No paid service is required.
 
 ## Model inference
 
 `AliceTextModel` is the Android-independent callback port for an actual model adapter; supply it as `localModel` or `cloudModel` when creating `AliceCoreApi`. `generateText(AliceInferenceRequest(prompt))` invokes only the local adapter, if ready. Cloud generation additionally requires explicit CLOUD target, network availability, enabled cloud text policy and consent for the exact prompt. There is no implicit fallback or automatic network transmission. A cloud adapter must also enforce the agreed scope and never treat model output as consent.
 
 The result reports the actual source on success, or a typed error without provider exception details. The first terminal callback wins; the host and adapter still own cancellation, timeout, dispatch thread and model lifecycle. The core itself does not include model weights or a concrete cloud service. The Android app can supply its existing LiteRTLM/Gemma adapter.
+
+## Verified tool runs
+
+`api.createToolRun(listOf(AliceAgentAction("read", "resource-id")))` creates a one-shot, ordered run of up to 32 explicitly selected calls. Call `run(verify = ..., approve = ..., isCancelled = ...)` on a worker thread. The host supplies a real verifier suited to the handler (for example comparing read-back data with an expected value). A successful tool return alone cannot finish a step.
+
+- Each action requires a tool grant; side effects additionally call the trusted approval callback for the exact ID and input. Approval defaults to false. Unknown, ungranted and disconnected tools never prompt.
+- Failure, rejection, failed verification or cancellation stops further actions. Previously executed effects are not rolled back; inspect the actual resource before any new run. One run cannot be started a second time.
+- The result contains ordered receipts, verified output and a terminal status. Receipts stay in memory and may contain private data. Do not log them by default.
+- Tool output cannot provide additional actions or approval. The run is a building block for a future model-backed planner, not a persistent scheduler. The host owns the handler's timeout, cancellation inside an operation and user interface.
+
+CI tests ordering, authorization, verification failures, cancellation, input snapshotting and duplicate-run protection.
