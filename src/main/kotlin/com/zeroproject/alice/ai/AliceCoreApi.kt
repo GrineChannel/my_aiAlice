@@ -12,8 +12,11 @@ import com.zeroproject.alice.ai.security.ToolPermissionPolicy
  */
 class AliceCoreApi(
     registry: AliceToolRegistry = AliceToolRegistry(),
-    grantedToolIds: Set<String> = emptySet()
+    grantedToolIds: Set<String> = emptySet(),
+    localModel: AliceTextModel? = null,
+    cloudModel: AliceTextModel? = null
 ) {
+    private val inference = AliceInferenceEngine(localModel, cloudModel)
     private val router = AliceHybridRouter()
     private val planner = AliceTaskPlanner()
     private val executor = AliceToolExecutor(
@@ -34,6 +37,12 @@ class AliceCoreApi(
         val task = router.route(request, online, privacy, explicitCloudConsent)
         return AliceAgentManager.PreparedTask(task, planner.plan(task))
     }
+
+    /** Invokes the explicitly chosen model; local-only by default. */
+    fun generateText(
+        request: AliceInferenceRequest,
+        onComplete: (AliceInferenceResult) -> Unit
+    ) = inference.generate(request, onComplete)
 
     fun registerHandler(handler: AliceToolHandler) = executor.register(handler)
 
