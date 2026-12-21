@@ -11,12 +11,13 @@ import com.zeroproject.alice.ai.security.ToolPermissionPolicy
  * never from generated text or a tool response.
  */
 class AliceCoreApi(
-    registry: AliceToolRegistry = AliceToolRegistry(),
+    private val registry: AliceToolRegistry = AliceToolRegistry(),
     grantedToolIds: Set<String> = emptySet(),
     localModel: AliceTextModel? = null,
     cloudModel: AliceTextModel? = null
 ) {
     private val inference = AliceInferenceEngine(localModel, cloudModel)
+    private val actionPlanner = AliceActionPlanner(inference)
     private val router = AliceHybridRouter()
     private val planner = AliceTaskPlanner()
     private val executor = AliceToolExecutor(
@@ -43,6 +44,19 @@ class AliceCoreApi(
         request: AliceInferenceRequest,
         onComplete: (AliceInferenceResult) -> Unit
     ) = inference.generate(request, onComplete)
+
+    /**
+     * Ask the local model to propose actions from a host-selected subset of the
+     * declared tools. A proposal conveys no execution permission or approval.
+     */
+    fun suggestActions(goal: String, allowedToolIds: Set<String>, onComplete: (AlicePlanResult) -> Unit) {
+        val tools = registry.all().filter { it.id in allowedToolIds }
+        if (tools.size != allowedToolIds.size) {
+            onComplete(AlicePlanResult.Failure(AlicePlanError.NO_TOOLS))
+            return
+        }
+        actionPlanner.suggest(goal, tools, onComplete)
+    }
 
     /** Creates a single-use bounded run from explicitly selected tool calls. */
     fun createToolRun(actions: List<AliceAgentAction>): AliceToolRun =

@@ -50,3 +50,7 @@ The result reports the actual source on success, or a typed error without provid
 - Tool output cannot provide additional actions or approval. The run is a building block for a future model-backed planner, not a persistent scheduler. The host owns the handler's timeout, cancellation inside an operation and user interface.
 
 CI tests ordering, authorization, verification failures, cancellation, input snapshotting and duplicate-run protection.
+
+## Model-generated action proposals
+
+`AliceCoreApi.suggestActions(goal, allowedToolIds, callback)` invokes only the local text model. The host selects declared tool IDs and supplies argument descriptions. A strict bounded response format (up to 8 ordered actions) rejects undescribed tools, malformed responses, control characters and oversized input. `NO_PLAN` reports an unsupported goal. A successful proposal does not grant any permission, execute tools or approve effects. The host must validate each tool's arguments, show the proposal where review is needed, and bind actual execution to the existing permission checks and verification.
